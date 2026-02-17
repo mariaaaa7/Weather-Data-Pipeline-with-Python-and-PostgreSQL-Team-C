@@ -1,113 +1,76 @@
 # Project Structure
-/data-engineering-project/
+.
+├── dags/                        # [ORCHESTRATION LAYER]
+│   ├── snowflake_etl_dag.py     # Main Airflow DAG defining the workflow
+│   └── alerts/
+│       └── slack_notifier.py    # Custom alerts for pipeline failures
 │
-├── /airflow/                     # Airflow DAGs and configuration files
-│    ├── dags/
-│    │    ├── 01_ingest_api_to_s3.py
-│    │    ├── 02_load_to_snowflake.py
-│    │    ├── 03_transform_snowflake.py
-│    │    └── 04_monitoring_alerts.py
-│    ├── plugins/                 # Custom Operators or Hooks if needed
-│    ├── docker-compose.yml       # If running Airflow in Docker
-│    └── requirements.txt         # Dependencies
+├── data_quality/                 # [VALIDATION LAYER - Great Expectations]
+│   ├── check_points/            # Checkpoint configurations
+│   ├── expectations/            # Defined data quality rules (JSON/YAML)
+│   └── static_reports/          # HTML Data Docs (Visual quality reports)
 │
-├── /src/
-│    ├── /extract/                # Extraction scripts
-│    │    └── api_fetcher.py
-│    ├── /load/                   # Load scripts
-│    │    └── snowflake_loader.py
-│    ├── /transform/              # Transformation logic (Snowflake SQL / dbt)
-│    │    └── transformations.sql
-│    └── utils.py                 # Shared utility functions
+├── scripts/                     # [COMPUTE LAYER - Python Scripts]
+│   ├── extract/
+│   │   └── api_to_s3.py         # Logic to fetch API data and upload to S3
+│   └── transform/
+│       └── snowflake_logic.py   # Python-based transformations (if needed)
 │
-├── /snowflake/
-│    ├── schemas/                 # DDL files (database creation)
-│    ├── tables/                  # Table definitions
-│    ├── views/                   # SQL views
-│    └── grants/                  # User permissions
+├── sql_models/                  # [DATA WAREHOUSE LAYER - Snowflake]
+│   ├── L1_bronze_raw/           # DDL for Raw Landing tables
+│   ├── L2_silver_cleaned/       # Views/Tables for cleaning & deduplication
+│   └── L3_gold_analytics/       # Final Star Schema (Fact/Dim) for Tableau
 │
-├── /config/
-│    ├── env.example              # Environment variables template
-│    └── config.yaml              # Project settings (S3 paths, API keys, etc.)
+├── notebooks/                   # [RESEARCH & EDA LAYER]
+│   └── api_exploration.ipynb    # Initial data testing & schema discovery
 │
-├── /tableau/                     # Tableau dashboards and workbooks
+├── config/                      # [CONFIGURATION LAYER]
+│   └── settings.yaml            # Connections, bucket names, and API keys
 │
-├── /docs/                        # Project documentation (designs, flow charts)
+├── infrastructure/              # [DEVOPS LAYER]
+│   ├── docker-compose.yaml      # To run Airflow/Postgres locally
+│   └── requirements.txt         # Project dependencies (boto3, gx, etc.)
 │
-└── README.md
+├── .env.example                 # Template for environment variables
+├── .gitignore                   # Files to exclude from Git (logs, creds)
+└── README.md                    # Project documentation (The Face of your Repo)
 
-└── README.md
+🚀 Project Milestones & Phases
+Phase 1: Ingestion & Storage (Bronze Layer)
+Goal: Fetch data from the source and persist it safely.
 
+Tools: Python (Requests), AWS S3.
 
-🧠 Explanation of Each Folder
-1) airflow/ — Orchestration
+Action: Airflow triggers a script to pull data from the API and saves it as a "Raw" file in an S3 bucket.
 
-Contains all DAGs defining the task sequence (extract, load, transform, monitoring).
+Phase 2: Data Quality & Validation (The Filter)
+Goal: Ensure data integrity before loading it into the Warehouse.
 
-Airflow handles scheduling, retries, logging, and monitoring.
+Tools: Great Expectations (GX).
 
-2) src/ — Business Logic
+Action: GX checks for nulls, data types, and out-of-range values. If it fails, the pipeline stops and sends an Alert.
 
-Python scripts for:
+Phase 3: Warehousing & Transformation (Silver & Gold Layers)
+Goal: Structured storage and business logic application.
 
-Extracting data from APIs
+Tools: Snowflake (SQL).
 
-Loading data to S3/Snowflake
+Action: Use COPY INTO to move data from S3 to Snowflake.
 
-Transformations
+Silver: Data is casted to correct types and filtered.
 
-utils.py contains shared functions.
+Gold: Data is modeled into Fact and Dimension tables ready for analysis.
 
-3) snowflake/ — Data Warehouse
+Phase 4: Orchestration & Monitoring
+Goal: Automate and schedule the entire flow.
 
-SQL files defining:
+Tools: Apache Airflow.
 
-Schemas
+Action: Defining the DAG to handle dependencies, retries, and scheduling.
 
-Tables
+Phase 5: Visualization & Insights
+Goal: Communicate data findings to stakeholders.
 
-Views
+Tools: Tableau.
 
-Grants
-
-Keeps database structure separate from code, making it version-controlled and repeatable.
-
-4) config/ — Project Configuration
-
-Stores credentials and paths:
-
-S3 bucket names
-
-Snowflake warehouse names
-
-API keys
-
-Makes pipelines easy to run across dev/staging/prod environments.
-
-5) tableau/ — BI & Visualization
-
-Stores Tableau files and datasources for dashboards.
-
-Useful for sharing results with analysts or stakeholders.
-
-6) docs/ — Documentation
-
-Includes:
-
-Architecture diagrams
-
-Data flows
-
-Milestones
-
-Known issues / troubleshooting tips
-
-🧩 Transformation Layer
-
-Common modern ETL pattern: Medallion Layers (Bronze, Silver, Gold)
-
-Bronze: Raw data
-
-Silver: Cleaned/curated data
-
-Gold: Ready for analytics/BI
+Action: Connect Tableau to the Gold Layer in Snowflake to build interactive dashboards.
